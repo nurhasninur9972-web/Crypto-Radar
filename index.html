@@ -28,9 +28,11 @@
     .tf-group { display: flex; gap: 6px; flex-wrap: wrap; }
     .tf-btn { background: var(--panel); color: var(--muted); border: 1px solid var(--border); padding: 6px 11px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
     .tf-btn.active { background: var(--blue); color: #fff; border-color: var(--blue); }
-    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-    button.main-btn { background: var(--blue); color: #fff; border: none; padding: 11px 12px; border-radius: 10px; font-weight: 600; font-size: 0.86rem; cursor: pointer; }
-    button.secondary { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 11px 12px; border-radius: 10px; font-weight: 600; font-size: 0.86rem; cursor: pointer; }
+    .controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    button.main-btn { background: var(--blue); color: #fff; border: none; padding: 11px 10px; border-radius: 10px; font-weight: 600; font-size: 0.84rem; cursor: pointer; }
+    button.auto-btn { background: var(--card); color: var(--muted); border: 1px solid var(--border); padding: 11px 10px; border-radius: 10px; font-weight: 700; font-size: 0.84rem; cursor: pointer; }
+    button.auto-btn.active { background: rgba(0, 208, 132, 0.15); color: var(--green); border-color: var(--green); }
+    button.secondary { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 11px 10px; border-radius: 10px; font-weight: 600; font-size: 0.84rem; cursor: pointer; }
     button.small { background: var(--blue); color: #fff; border: none; padding: 8px 10px; border-radius: 8px; font-weight: 600; font-size: 0.8rem; cursor: pointer; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
     .box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
@@ -54,7 +56,8 @@
     .status-bar { font-size: 0.78rem; color: var(--muted); text-align: center; margin-bottom: 10px; line-height: 1.4; }
     .empty-card { color: var(--muted); text-align: center; font-size: 0.84rem; }
     .del-btn { background: transparent; color: var(--muted); border: 1px solid var(--border); padding: 4px 8px; border-radius: 6px; font-size: 0.72rem; cursor: pointer; }
-    @media (max-width: 520px) {
+    @media (max-width: 560px) {
+      .controls { grid-template-columns: 1fr; }
       .grid-2, .grid-3 { grid-template-columns: 1fr; }
     }
   </style>
@@ -82,13 +85,18 @@
 
   <div class="controls">
     <button type="button" class="main-btn" id="scanBtn" onclick="runLiveScanner()">Pindai Top 50 Koin</button>
-    <button type="button" class="secondary" onclick="toggleApiBox()">Atur Gemini API Key</button>
+    <button type="button" class="auto-btn" id="autoScanBtn" onclick="toggleAutoScan()">Pindai Otomatis: OFF</button>
+    <button type="button" class="secondary" onclick="toggleApiBox()">Atur Gemini & Risiko</button>
   </div>
 
   <div class="box api-box" id="apiBox">
     <div style="font-size:0.8rem;color:var(--muted);">Gemini API Key (disimpan lokal di browser perangkat ini):</div>
     <input type="password" id="geminiKeyInput" placeholder="AIzaSy..." onchange="saveApiKey()" />
-    <div class="grid-2" style="margin-top:8px;">
+    <div class="grid-3" style="margin-top:8px;">
+      <div>
+        <label style="font-size:0.75rem;color:var(--muted);">Interval Auto (Menit)</label>
+        <input type="number" id="autoIntervalInput" min="1" max="60" value="3" onchange="saveAutoInterval()" />
+      </div>
       <div>
         <label style="font-size:0.75rem;color:var(--muted);">Pengali SL (ATR x)</label>
         <input type="number" id="slMultInput" step="0.1" min="0.5" max="5" value="1.5" onchange="saveRiskSettings()" />
@@ -167,6 +175,59 @@
   let selectedTF = localStorage.getItem("SELECTED_TF") || "15m";
   let manualPositions = JSON.parse(localStorage.getItem("TRADING_PLUS_POSITIONS") || "[]");
   let activeScanToken = 0;
+  let isScanning = false;
+  let autoScanEnabled = localStorage.getItem("AUTO_SCAN_ENABLED") === "true";
+  let autoScanTimer = null;
+
+  function getAutoIntervalMinutes() {
+    const val = parseInt(localStorage.getItem("AUTO_SCAN_MINUTES") || "3", 10);
+    return Number.isFinite(val) && val >= 1 ? Math.min(val, 60) : 3;
+  }
+
+  function saveAutoInterval() {
+    const val = parseInt(document.getElementById("autoIntervalInput").value, 10);
+    const clamped = Number.isFinite(val) && val >= 1 ? Math.min(val, 60) : 3;
+    localStorage.setItem("AUTO_SCAN_MINUTES", String(clamped));
+    document.getElementById("autoIntervalInput").value = clamped;
+    if (autoScanEnabled) {
+      restartAutoScanTimer();
+    }
+  }
+
+  function updateAutoScanButtonUI() {
+    const btn = document.getElementById("autoScanBtn");
+    const mins = getAutoIntervalMinutes();
+    btn.classList.toggle("active", autoScanEnabled);
+    btn.textContent = autoScanEnabled ? `Auto Scan: ON (${mins}m)` : "Pindai Otomatis: OFF";
+  }
+
+  function restartAutoScanTimer() {
+    if (autoScanTimer) {
+      clearInterval(autoScanTimer);
+      autoScanTimer = null;
+    }
+    if (!autoScanEnabled) return;
+    const intervalMs = getAutoIntervalMinutes() * 60 * 1000;
+    autoScanTimer = setInterval(() => {
+      if (!document.hidden && !isScanning) {
+        runLiveScanner();
+      }
+    }, intervalMs);
+  }
+
+  function toggleAutoScan() {
+    autoScanEnabled = !autoScanEnabled;
+    localStorage.setItem("AUTO_SCAN_ENABLED", String(autoScanEnabled));
+    updateAutoScanButtonUI();
+    if (autoScanEnabled) {
+      restartAutoScanTimer();
+      document.getElementById("statusBar").textContent = `Pindai otomatis aktif (tiap ${getAutoIntervalMinutes()} menit). Memulai pemindaian...`;
+      if (!isScanning) runLiveScanner();
+    } else {
+      restartAutoScanTimer();
+      document.getElementById("statusBar").textContent = "Pindai otomatis dimatikan.";
+    }
+  }
 
   function syncTimeframeUI() {
     if (!HTF_MAP[selectedTF]) selectedTF = "15m";
@@ -185,6 +246,7 @@
     selectedTF = tf;
     localStorage.setItem("SELECTED_TF", tf);
     syncTimeframeUI();
+    if (autoScanEnabled) restartAutoScanTimer();
     runLiveScanner();
   }
 
@@ -209,6 +271,7 @@
     const isHidden = box.style.display === "none" || !box.style.display;
     box.style.display = isHidden ? "block" : "none";
     document.getElementById("geminiKeyInput").value = localStorage.getItem("GEMINI_KEY") || "";
+    document.getElementById("autoIntervalInput").value = getAutoIntervalMinutes();
     const cfg = getRiskConfig();
     document.getElementById("slMultInput").value = cfg.slMult;
     document.getElementById("tpMultInput").value = cfg.tpMult;
@@ -494,7 +557,7 @@
     aiSection.style.display = "block";
 
     if (!apiKey) {
-      aiOutput.textContent = "Masukkan Gemini API Key pada tombol 'Atur Gemini API Key' untuk mengaktifkan ringkasan analisa AI.";
+      aiOutput.textContent = "Masukkan Gemini API Key pada tombol 'Atur Gemini & Risiko' untuk mengaktifkan ringkasan analisa AI.";
       return;
     }
 
@@ -524,6 +587,7 @@
 
   async function runLiveScanner() {
     const scanToken = ++activeScanToken;
+    isScanning = true;
     const ltf = selectedTF;
     const htf = HTF_MAP[ltf] || "1h";
     const btn = document.getElementById("scanBtn");
@@ -555,7 +619,8 @@
       found.sort((a, b) => b.score - a.score);
       document.getElementById("liveCount").textContent = String(found.length);
       renderCards("liveResults", found, false, `${ltf.toUpperCase()} + ${htf.toUpperCase()}`);
-      status.textContent = `Selesai (${new Date().toLocaleTimeString("id-ID")}) • TF ${ltf.toUpperCase()} + ${htf.toUpperCase()} • ${found.length} sinyal valid.`;
+      const autoNote = autoScanEnabled ? ` • Auto ${getAutoIntervalMinutes()}m ON` : "";
+      status.textContent = `Selesai (${new Date().toLocaleTimeString("id-ID")}) • TF ${ltf.toUpperCase()} + ${htf.toUpperCase()} • ${found.length} sinyal valid${autoNote}.`;
 
       if (found.length > 0) {
         await askGeminiAI(found.slice(0, 6), ltf, htf, scanToken);
@@ -568,13 +633,16 @@
       }
     } finally {
       if (scanToken === activeScanToken) {
+        isScanning = false;
         btn.disabled = false;
       }
     }
   }
 
   syncTimeframeUI();
+  updateAutoScanButtonUI();
   renderManualList();
+  if (autoScanEnabled) restartAutoScanTimer();
   runLiveScanner();
 </script>
 </body>
