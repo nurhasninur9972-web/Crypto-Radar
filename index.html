@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Trading Plus — MTF (15m + 1H) ADX & Volume Radar</title>
+  <title>AI Crypto Radar — Top 50 MTF Scanner</title>
   <style>
     :root {
       --bg: #0b0e14;
@@ -15,78 +15,279 @@
       --red: #ff4d4f;
       --gold: #f5b041;
       --blue: #3b82f6;
+      --panel: #0b0e14;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; max-width: 720px; margin-inline: auto; }
-    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 14px; }
-    h1 { font-size: 1.15rem; margin: 0; color: var(--gold); letter-spacing: 0.5px; }
-    .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; background: rgba(59, 130, 246, 0.15); color: var(--blue); border: 1px solid var(--blue); }
-    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
-    button { background: var(--blue); color: #fff; border: none; padding: 11px; border-radius: 10px; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; max-width: 760px; margin-inline: auto; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 14px; }
+    h1 { font-size: 1.15rem; margin: 0; color: var(--gold); letter-spacing: 0.4px; }
+    .sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+    .badge { padding: 5px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 700; background: rgba(59, 130, 246, 0.15); color: var(--blue); border: 1px solid var(--blue); white-space: nowrap; }
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    button { background: var(--blue); color: #fff; border: none; padding: 11px 12px; border-radius: 10px; font-weight: 600; font-size: 0.86rem; cursor: pointer; }
     button.secondary { background: var(--card); border: 1px solid var(--border); color: var(--text); }
-    button:disabled { opacity: 0.5; }
-    .api-box { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 14px; display: none; }
-    .api-box input { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); margin-top: 6px; }
-    .section-title { font-size: 0.85rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.8px; margin: 16px 0 8px; }
+    button.small { padding: 8px 10px; font-size: 0.8rem; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+    .api-box { display: none; }
+    input, select { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font-size: 0.85rem; margin-top: 5px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .section-title { font-size: 0.8rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.8px; margin: 16px 0 8px; display: flex; justify-content: space-between; align-items: center; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
-    .row { display: flex; justify-content: space-between; align-items: center; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .symbol { font-weight: 700; font-size: 1rem; }
-    .tag-long { color: var(--green); font-weight: 700; font-size: 0.8rem; }
-    .tag-short { color: var(--red); font-weight: 700; font-size: 0.8rem; }
-    .meta { font-size: 0.82rem; color: var(--muted); margin-top: 6px; line-height: 1.5; }
-    .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; background: var(--bg); padding: 8px; border-radius: 8px; font-size: 0.8rem; text-align: center; }
-    .ai-output { background: #111827; border-left: 3px solid var(--gold); padding: 12px; border-radius: 8px; font-size: 0.86rem; line-height: 1.55; white-space: pre-wrap; margin-top: 10px; }
+    .tag-long { color: var(--green); font-weight: 700; font-size: 0.78rem; background: rgba(0, 208, 132, 0.12); padding: 3px 8px; border-radius: 6px; }
+    .tag-short { color: var(--red); font-weight: 700; font-size: 0.78rem; background: rgba(255, 77, 79, 0.12); padding: 3px 8px; border-radius: 6px; }
+    .meta { font-size: 0.8rem; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+    .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; background: var(--panel); padding: 9px; border-radius: 8px; text-align: center; font-size: 0.8rem; border: 1px solid #1d2432; }
+    .lvl-label { color: var(--muted); font-size: 0.7rem; margin-bottom: 2px; }
+    .lvl-val { font-weight: 700; }
+    .tp-text { color: var(--green); }
+    .sl-text { color: var(--red); }
+    .ai-output { background: #111827; border-left: 3px solid var(--gold); padding: 12px; border-radius: 8px; font-size: 0.85rem; line-height: 1.55; white-space: pre-wrap; margin-top: 8px; }
     .status-bar { font-size: 0.78rem; color: var(--muted); text-align: center; margin-bottom: 10px; }
+    .empty-card { color: var(--muted); text-align: center; font-size: 0.84rem; }
+    .del-btn { background: transparent; color: var(--muted); border: 1px solid var(--border); padding: 4px 8px; border-radius: 6px; font-size: 0.72rem; }
+    @media (max-width: 520px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
 
   <header>
     <div>
-      <h1>TRADING PLUS AI</h1>
-      <div style="font-size:0.75rem;color:var(--muted)">MTF 15m + 1H • EMA 7/25/99 • Independen BTC</div>
+      <h1>AI CRYPTO RADAR</h1>
+      <div class="sub">MTF 15m + 1H • EMA 7 / 25 / 99 • Independen dari BTC</div>
     </div>
     <div class="badge">ADX ≥ 25 • VOL ≥ 1.5x</div>
   </header>
 
   <div class="controls">
-    <button id="scanBtn" onclick="runLiveScanner()">Pindai Live 50 Koin</button>
+    <button id="scanBtn" onclick="runLiveScanner()">Pindai Top 50 Koin</button>
     <button class="secondary" onclick="toggleApiBox()">Atur Gemini API Key</button>
   </div>
 
-  <div class="api-box" id="apiBox">
-    <div style="font-size:0.8rem;color:var(--muted)">Masukkan Gemini API Key (tersimpan aman hanya di HP Anda):</div>
+  <div class="box api-box" id="apiBox">
+    <div style="font-size:0.8rem;color:var(--muted);">Gemini API Key (disimpan lokal di browser perangkat ini):</div>
     <input type="password" id="geminiKeyInput" placeholder="AIzaSy..." onchange="saveApiKey()" />
+    <div class="grid-2" style="margin-top:8px;">
+      <div>
+        <label style="font-size:0.75rem;color:var(--muted);">Pengali SL (ATR x)</label>
+        <input type="number" id="slMultInput" step="0.1" min="0.5" max="5" value="1.5" onchange="saveRiskSettings()" />
+      </div>
+      <div>
+        <label style="font-size:0.75rem;color:var(--muted);">Pengali TP (ATR x)</label>
+        <input type="number" id="tpMultInput" step="0.1" min="0.5" max="10" value="3.0" onchange="saveRiskSettings()" />
+      </div>
+    </div>
   </div>
 
   <div class="status-bar" id="statusBar">Siap memindai pasar Binance (15m + 1H)...</div>
 
   <div id="aiSection" style="display:none;">
-    <div class="section-title">Analisa & Rekomendasi AI (Gemini 3.5 Flash-Lite)</div>
-    <div class="ai-output" id="aiOutput">Menganalisa sinyal...</div>
+    <div class="section-title">Analisa AI</div>
+    <div class="ai-output" id="aiOutput">Menyiapkan analisa...</div>
   </div>
 
-  <div class="section-title">Sinyal Valid ADX ≥ 25 & Vol ≥ 1.5x (<span id="liveCount">0</span>)</div>
+  <div class="section-title">
+    <span>Sinyal Valid MTF (15m + 1H)</span>
+    <span id="liveCount">0</span>
+  </div>
   <div id="liveResults"></div>
 
-  <div class="section-title">Posisi Aktif Bot Telegram (<span id="dbCount">0</span>)</div>
-  <div id="dbResults"></div>
+  <div class="section-title">
+    <span>Catatan Posisi (Entry / TP / SL)</span>
+    <span id="manualCount">0</span>
+  </div>
+  <div class="box">
+    <div class="grid-2">
+      <div>
+        <label style="font-size:0.75rem;color:var(--muted);">Pair Koin</label>
+        <input type="text" id="mSymbol" placeholder="Contoh: SOLUSDT" />
+      </div>
+      <div>
+        <label style="font-size:0.75rem;color:var(--muted);">Arah Posisi</label>
+        <select id="mDir">
+          <option value="LONG">LONG (BUY)</option>
+          <option value="SHORT">SHORT (SELL)</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid-3" style="margin-top:8px;">
+      <div>
+        <label style="font-size:0.75rem;color:var(--muted);">Harga Entry ($)</label>
+        <input type="number" id="mEntry" step="any" placeholder="0.00" />
+      </div>
+      <div>
+        <label style="font-size:0.75rem;color:var(--green);">Target TP ($)</label>
+        <input type="number" id="mTp" step="any" placeholder="0.00" />
+      </div>
+      <div>
+        <label style="font-size:0.75rem;color:var(--red);">Batas SL ($)</label>
+        <input type="number" id="mSl" step="any" placeholder="0.00" />
+      </div>
+    </div>
+    <button class="small" style="width:100%;margin-top:10px;" onclick="addManualPosition()">Simpan Posisi ke Daftar</button>
+  </div>
+  <div id="manualResults"></div>
 
 <script>
   const MIN_ADX = 25.0;
   const MIN_VOL_RATIO = 1.5;
-  const EXCLUDE = new Set(["USDCUSDT","FDUSDUSDT","TUSDUSDT","USDPUSDT","DAIUSDT","EURUSDT","BUSDUSDT","AEURUSDT","WBTCUSDT","USDEUSDT"]);
+  const EXCLUDE = new Set([
+    "USDCUSDT", "FDUSDUSDT", "TUSDUSDT", "USDPUSDT", "DAIUSDT",
+    "EURUSDT", "BUSDUSDT", "AEURUSDT", "WBTCUSDT", "USDEUSDT"
+  ]);
+
+  let manualPositions = JSON.parse(localStorage.getItem("TRADING_PLUS_POSITIONS") || "[]");
+
+  function getRiskConfig() {
+    const slMult = parseFloat(localStorage.getItem("SL_MULT") || "1.5");
+    const tpMult = parseFloat(localStorage.getItem("TP_MULT") || "3.0");
+    return {
+      slMult: Number.isFinite(slMult) && slMult > 0 ? slMult : 1.5,
+      tpMult: Number.isFinite(tpMult) && tpMult > 0 ? tpMult : 3.0
+    };
+  }
+
+  function saveRiskSettings() {
+    const slVal = parseFloat(document.getElementById("slMultInput").value);
+    const tpVal = parseFloat(document.getElementById("tpMultInput").value);
+    if (Number.isFinite(slVal) && slVal > 0) localStorage.setItem("SL_MULT", String(slVal));
+    if (Number.isFinite(tpVal) && tpVal > 0) localStorage.setItem("TP_MULT", String(tpVal));
+  }
 
   function toggleApiBox() {
     const box = document.getElementById("apiBox");
-    box.style.display = box.style.display === "none" || !box.style.display ? "block" : "none";
+    const isHidden = box.style.display === "none" || !box.style.display;
+    box.style.display = isHidden ? "block" : "none";
     document.getElementById("geminiKeyInput").value = localStorage.getItem("GEMINI_KEY") || "";
+    const cfg = getRiskConfig();
+    document.getElementById("slMultInput").value = cfg.slMult;
+    document.getElementById("tpMultInput").value = cfg.tpMult;
   }
 
   function saveApiKey() {
     const val = document.getElementById("geminiKeyInput").value.trim();
     localStorage.setItem("GEMINI_KEY", val);
-    alert("Gemini API Key tersimpan di browser perangkat ini!");
+    document.getElementById("statusBar").textContent = "Gemini API Key tersimpan di browser ini.";
+  }
+
+  function buildTradeLevels(direction, entryPrice, atrValue, slMult = 1.5, tpMult = 3.0) {
+    const entry = Number(entryPrice);
+    const atr = Number(atrValue) > 0 ? Number(atrValue) : entry * 0.01;
+    const isLong = direction === "LONG";
+
+    const sl = isLong ? entry - atr * slMult : entry + atr * slMult;
+    const tp = isLong ? entry + atr * tpMult : entry - atr * tpMult;
+
+    const tpPct = (((tp - entry) / entry) * 100) * (isLong ? 1 : -1);
+    const slPct = (((sl - entry) / entry) * 100) * (isLong ? 1 : -1);
+
+    return {
+      entry,
+      tp,
+      sl,
+      tpPct: Math.abs(tpPct).toFixed(2),
+      slPct: Math.abs(slPct).toFixed(2)
+    };
+  }
+
+  function formatPrice(num) {
+    const val = Number(num);
+    if (!Number.isFinite(val)) return "0.0000";
+    if (val >= 100) return val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (val >= 1) return val.toLocaleString("en-US", { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+    return val.toLocaleString("en-US", { minimumFractionDigits: 6, maximumFractionDigits: 6 });
+  }
+
+  function renderPositionCard(pos, index = null) {
+    const isLong = pos.direction === "LONG";
+    const tagClass = isLong ? "tag-long" : "tag-short";
+    const tpLabel = pos.tpPct ? `TP (+${pos.tpPct}%)` : "TARGET TP";
+    const slLabel = pos.slPct ? `SL (-${pos.slPct}%)` : "STOP LOSS";
+    const metaLine = pos.signal
+      ? `<div class="meta">${pos.signal} • RSI: <b>${pos.rsi}</b></div>`
+      : `<div class="meta">Posisi tercatat manual</div>`;
+
+    const actionBtn = index !== null
+      ? `<button class="del-btn" onclick="removeManualPosition(${index})">Hapus</button>`
+      : "";
+
+    return `
+      <div class="card">
+        <div class="row">
+          <span class="symbol">${pos.symbol}</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="${tagClass}">${pos.direction}</span>
+            ${actionBtn}
+          </div>
+        </div>
+        ${metaLine}
+        <div class="levels">
+          <div>
+            <div class="lvl-label">ENTRY</div>
+            <div class="lvl-val">$${formatPrice(pos.entry)}</div>
+          </div>
+          <div>
+            <div class="lvl-label tp-text">${tpLabel}</div>
+            <div class="lvl-val tp-text">$${formatPrice(pos.tp)}</div>
+          </div>
+          <div>
+            <div class="lvl-label sl-text">${slLabel}</div>
+            <div class="lvl-val sl-text">$${formatPrice(pos.sl)}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderCards(containerId, list, isManual = false) {
+    const el = document.getElementById(containerId);
+    if (!list.length) {
+      el.innerHTML = `<div class="card empty-card">${isManual ? "Belum ada catatan posisi entry/TP/SL." : "Belum ada koin yang memenuhi filter MTF + ADX ≥ 25 + Vol ≥ 1.5x saat ini."}</div>`;
+      return;
+    }
+    el.innerHTML = list.map((item, idx) => renderPositionCard(item, isManual ? idx : null)).join("");
+  }
+
+  function addManualPosition() {
+    const symbol = document.getElementById("mSymbol").value.trim().toUpperCase();
+    const direction = document.getElementById("mDir").value;
+    const entry = parseFloat(document.getElementById("mEntry").value);
+    const tp = parseFloat(document.getElementById("mTp").value);
+    const sl = parseFloat(document.getElementById("mSl").value);
+
+    if (!symbol || !Number.isFinite(entry) || entry <= 0 || !Number.isFinite(tp) || !Number.isFinite(sl)) {
+      alert("Isi Pair Koin, Entry, TP, dan SL dengan angka yang valid.");
+      return;
+    }
+
+    const tpPct = Math.abs(((tp - entry) / entry) * 100).toFixed(2);
+    const slPct = Math.abs(((sl - entry) / entry) * 100).toFixed(2);
+
+    manualPositions.unshift({ symbol, direction, entry, tp, sl, tpPct, slPct });
+    localStorage.setItem("TRADING_PLUS_POSITIONS", JSON.stringify(manualPositions));
+
+    document.getElementById("mSymbol").value = "";
+    document.getElementById("mEntry").value = "";
+    document.getElementById("mTp").value = "";
+    document.getElementById("mSl").value = "";
+
+    renderManualList();
+  }
+
+  function removeManualPosition(idx) {
+    manualPositions.splice(idx, 1);
+    localStorage.setItem("TRADING_PLUS_POSITIONS", JSON.stringify(manualPositions));
+    renderManualList();
+  }
+
+  function renderManualList() {
+    document.getElementById("manualCount").textContent = String(manualPositions.length);
+    renderCards("manualResults", manualPositions, true);
   }
 
   function calcEMA(closes, period) {
@@ -114,8 +315,7 @@
       avgLoss = (avgLoss * (period - 1) + (diff < 0 ? -diff : 0)) / period;
     }
     if (avgLoss === 0) return 100;
-    const rs = avgGain / avgLoss;
-    return 100 - (100 / (1 + rs));
+    return 100 - (100 / (1 + (avgGain / avgLoss)));
   }
 
   function calcADXAndATR(highs, lows, closes, period = 14) {
@@ -167,7 +367,6 @@
   }
 
   async function analyzeSymbol(symbol) {
-    // 1. Pemicu di Timeframe 15m
     const d15 = await fetchKlines(symbol, "15m", 150);
     if (!d15 || d15.closes.length < 110) return null;
 
@@ -184,11 +383,9 @@
     const avgVol = d15.vols.slice(idx - 20, idx).reduce((a, b) => a + b, 0) / 20;
     const volRatio = avgVol > 0 ? d15.vols[idx] / avgVol : 1;
 
-    // Wajib ADX >= 25 dan Volume >= 1.5x
     if (adx < MIN_ADX || volRatio < MIN_VOL_RATIO) return null;
 
     let signal = null, direction = null;
-
     if (ema7[prev] <= ema25[prev] && ema7[idx] > ema25[idx] && price > ema99[idx] && ema25[idx] > ema99[idx] && rsi >= 50 && rsi <= 72) {
       signal = `BUY EMA7×25 > EMA99 (ADX ${adx.toFixed(0)} | Vol ${volRatio.toFixed(1)}x)`;
       direction = "LONG";
@@ -199,7 +396,6 @@
 
     if (!signal) return null;
 
-    // 2. Konfirmasi Tren Utama di Timeframe 1H (Independen dari BTC)
     const d1h = await fetchKlines(symbol, "1h", 130);
     if (!d1h || d1h.closes.length < 105) return null;
     const ema25_1h = calcEMA(d1h.closes, 25);
@@ -212,11 +408,18 @@
     if (direction === "LONG" && !(p1h > e99_1h && e25_1h > e99_1h)) return null;
     if (direction === "SHORT" && !(p1h < e99_1h && e25_1h < e99_1h)) return null;
 
-    const sl = direction === "LONG" ? price - atr * 1.5 : price + atr * 1.5;
-    const tp = direction === "LONG" ? price + atr * 3.0 : price - atr * 3.0;
+    const riskCfg = getRiskConfig();
+    const levels = buildTradeLevels(direction, price, atr, riskCfg.slMult, riskCfg.tpMult);
 
     return {
-      symbol, direction, signal, entry: price, tp, sl,
+      symbol,
+      direction,
+      signal,
+      entry: levels.entry,
+      tp: levels.tp,
+      sl: levels.sl,
+      tpPct: levels.tpPct,
+      slPct: levels.slPct,
       rsi: rsi.toFixed(1),
       adx: adx.toFixed(1),
       volRatio: volRatio.toFixed(1),
@@ -231,18 +434,18 @@
     aiSection.style.display = "block";
 
     if (!apiKey) {
-      aiOutput.textContent = "Masukkan Gemini API Key di tombol 'Atur Gemini API Key' di atas untuk mengaktifkan analisa AI otomatis di web.";
+      aiOutput.textContent = "Masukkan Gemini API Key pada tombol 'Atur Gemini API Key' untuk mengaktifkan ringkasan analisa AI.";
       return;
     }
 
     const listText = signals.map(s =>
-      `- ${s.symbol} (${s.direction}): ${s.signal} | Entry $${s.entry.toFixed(4)} | TP $${s.tp.toFixed(4)} | SL $${s.sl.toFixed(4)} | RSI ${s.rsi} | ADX ${s.adx} | Vol ${s.volRatio}x`
+      `- ${s.symbol} (${s.direction}): ${s.signal} | Entry $${formatPrice(s.entry)} | TP $${formatPrice(s.tp)} | SL $${formatPrice(s.sl)} | RSI ${s.rsi}`
     ).join("\n");
 
-    const prompt = `Kamu analis teknikal kripto Multi-Timeframe (15m + 1H). Strategi: Persilangan EMA 7 x EMA 25 searah EMA 99 (15m & 1H) dengan filter ketat ADX >= 25 dan Volume >= 1.5x (independen dari BTC). Sinyal valid:\n${listText}\n\nPilih maksimal 3 setup terbaik secara singkat dalam bahasa Indonesia (kekuatan tren ADX/Volume & manajemen risiko).`;
+    const prompt = `Analisis teknikal kripto Multi-Timeframe (15m + 1H) memakai EMA 7, 25, 99 serta filter ADX >= 25 dan Volume >= 1.5x (independen dari arah BTC). Sinyal valid:\n${listText}\n\nPilih maksimal 3 setup terkuat secara singkat dalam bahasa Indonesia beserta catatan manajemen risiko Entry, TP, dan SL.`;
 
     try {
-      const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
+      const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
@@ -256,38 +459,6 @@
     } catch (e) {
       aiOutput.textContent = "Gagal menghubungi Gemini API.";
     }
-  }
-
-  function renderCards(containerId, list) {
-    const el = document.getElementById(containerId);
-    if (!list.length) {
-      el.innerHTML = `<div class="card" style="color:var(--muted);text-align:center;font-size:0.85rem;">Belum ada sinyal aktif saat ini.</div>`;
-      return;
-    }
-    el.innerHTML = list.map(item => `
-      <div class="card">
-        <div class="row">
-          <span class="symbol">${item.symbol}</span>
-          <span class="${item.direction === 'LONG' ? 'tag-long' : 'tag-short'}">${item.direction}</span>
-        </div>
-        <div class="meta">${item.signal} • RSI: <b>${item.rsi}</b></div>
-        <div class="levels">
-          <div><div style="color:var(--muted)">ENTRY</div><b>$${Number(item.entry).toFixed(4)}</b></div>
-          <div><div style="color:var(--green)">TARGET TP</div><b>$${Number(item.tp).toFixed(4)}</b></div>
-          <div><div style="color:var(--red)">STOP LOSS</div><b>$${Number(item.sl).toFixed(4)}</b></div>
-        </div>
-      </div>
-    `).join("");
-  }
-
-  async function loadBotDatabase() {
-    try {
-      const res = await fetch(`./signals_db.json?t=${Date.now()}`);
-      if (!res.ok) return;
-      const db = await res.json();
-      document.getElementById("dbCount").textContent = db.length;
-      renderCards("dbResults", db);
-    } catch (e) {}
   }
 
   async function runLiveScanner() {
@@ -314,21 +485,23 @@
       }
 
       found.sort((a, b) => b.score - a.score);
-      document.getElementById("liveCount").textContent = found.length;
-      renderCards("liveResults", found);
-      status.textContent = `Selesai (${new Date().toLocaleTimeString("id-ID")}) • ${found.length} sinyal kuat ditemukan.`;
+      document.getElementById("liveCount").textContent = String(found.length);
+      renderCards("liveResults", found, false);
+      status.textContent = `Pemindaian selesai (${new Date().toLocaleTimeString("id-ID")}) • ${found.length} sinyal ditemukan.`;
 
       if (found.length > 0) {
         await askGeminiAI(found.slice(0, 6));
+      } else {
+        document.getElementById("aiSection").style.display = "none";
       }
     } catch (err) {
-      status.textContent = "Terjadi gangguan koneksi ke Binance API.";
+      status.textContent = "Gagal mengambil data pasar dari Binance.";
     } finally {
       btn.disabled = false;
     }
   }
 
-  loadBotDatabase();
+  renderManualList();
   runLiveScanner();
 </script>
 </body>
