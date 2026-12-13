@@ -51,7 +51,7 @@
     .tp-text { color: var(--green); }
     .sl-text { color: var(--red); }
     .ai-output { background: #111827; border-left: 3px solid var(--gold); padding: 12px; border-radius: 8px; font-size: 0.85rem; line-height: 1.55; white-space: pre-wrap; margin-top: 8px; }
-    .status-bar { font-size: 0.78rem; color: var(--muted); text-align: center; margin-bottom: 10px; }
+    .status-bar { font-size: 0.78rem; color: var(--muted); text-align: center; margin-bottom: 10px; line-height: 1.4; }
     .empty-card { color: var(--muted); text-align: center; font-size: 0.84rem; }
     .del-btn { background: transparent; color: var(--muted); border: 1px solid var(--border); padding: 4px 8px; border-radius: 6px; font-size: 0.72rem; cursor: pointer; }
     @media (max-width: 520px) {
@@ -64,7 +64,7 @@
   <header>
     <div>
       <h1>AI CRYPTO RADAR</h1>
-      <div class="sub" id="tfSubLabel">Candle Tutup: 15m + Konfirmasi 1H • EMA 7 / 25 / 99</div>
+      <div class="sub" id="tfSubLabel">Candle Tutup: 15M + Konfirmasi 1H • EMA 7 / 25 / 99</div>
     </div>
     <div class="badge">ADX ≥ 25 • VOL ≥ 1.5x</div>
   </header>
@@ -108,7 +108,7 @@
   </div>
 
   <div class="section-title">
-    <span id="signalSectionTitle">Sinyal Valid (15m + 1H)</span>
+    <span id="signalSectionTitle">Sinyal Valid (15M + 1H)</span>
     <span id="liveCount">0</span>
   </div>
   <div id="liveResults"></div>
@@ -166,6 +166,7 @@
 
   let selectedTF = localStorage.getItem("SELECTED_TF") || "15m";
   let manualPositions = JSON.parse(localStorage.getItem("TRADING_PLUS_POSITIONS") || "[]");
+  let activeScanToken = 0;
 
   function syncTimeframeUI() {
     if (!HTF_MAP[selectedTF]) selectedTF = "15m";
@@ -288,10 +289,13 @@
     `;
   }
 
-  function renderCards(containerId, list, isManual = false) {
+  function renderCards(containerId, list, isManual = false, tfLabel = "") {
     const el = document.getElementById(containerId);
     if (!list.length) {
-      el.innerHTML = `<div class="card empty-card">${isManual ? "Belum ada catatan posisi entry/TP/SL." : "Belum ada koin yang memenuhi filter MTF + ADX ≥ 25 + Vol ≥ 1.5x pada time frame ini."}</div>`;
+      const msg = isManual
+        ? "Belum ada catatan posisi entry/TP/SL."
+        : `Tidak ada sinyal crossover valid pada ${tfLabel} saat ini (ADX ≥ 25, Vol ≥ 1.5x, & konfirmasi HTF).`;
+      el.innerHTML = `<div class="card empty-card">${msg}</div>`;
       return;
     }
     el.innerHTML = list.map((item, idx) => renderPositionCard(item, isManual ? idx : null)).join("");
@@ -335,6 +339,7 @@
   }
 
   function calcEMA(closes, period) {
+    if (!closes.length) return [];
     const k = 2 / (period + 1);
     let ema = closes[0];
     const res = [ema];
@@ -346,6 +351,7 @@
   }
 
   function calcRSI(closes, period = 14) {
+    if (closes.length <= period) return 50;
     let gains = 0, losses = 0;
     for (let i = 1; i <= period; i++) {
       const diff = closes[i] - closes[i - 1];
@@ -363,6 +369,7 @@
   }
 
   function calcADXAndATR(highs, lows, closes, period = 14) {
+    if (closes.length < period * 2 + 2) return { adx: 0, atr: 0 };
     const trs = [], plusDMs = [], minusDMs = [];
     for (let i = 1; i < closes.length; i++) {
       const upMove = highs[i] - highs[i - 1];
@@ -388,3 +395,187 @@
       const plusDI = atr > 0 ? (100 * smPlus) / atr : 0;
       const minusDI = atr > 0 ? (100 * smMinus) / atr : 0;
       const sumDI = plusDI + minusDI;
+      dxs.push(sumDI > 0 ? (100 * Math.abs(plusDI - minusDI)) / sumDI : 0);
+    }
+
+    let adx = dxs.slice(0, period).reduce((a, b) => a + b, 0) / period;
+    for (let i = period; i < dxs.length; i++) {
+      adx = (adx * (period - 1) + dxs[i]) / period;
+    }
+    return { adx, atr };
+  }
+
+  async function fetchKlines(symbol, interval, limit = 150) {
+    try {
+      const res = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (!Array.isArray(data) || data.length < 40) return null;
+      return {
+        highs: data.map(d => parseFloat(d[2])),
+        lows: data.map(d => parseFloat(d[3])),
+        closes: data.map(d => parseFloat(d[4])),
+        vols: data.map(d => parseFloat(d[5]))
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function analyzeSymbol(symbol, ltf, htf) {
+    const dLtf = await fetchKlines(symbol, ltf, 150);
+    if (!dLtf || dLtf.closes.length < 40) return null;
+
+    const ema7 = calcEMA(dLtf.closes, 7);
+    const ema25 = calcEMA(dLtf.closes, 25);
+    const ema99 = calcEMA(dLtf.closes, 99);
+    const rsi = calcRSI(dLtf.closes.slice(0, -1), 14);
+    const { adx, atr } = calcADXAndATR(dLtf.highs.slice(0, -1), dLtf.lows.slice(0, -1), dLtf.closes.slice(0, -1), 14);
+
+    const idx = dLtf.closes.length - 2;
+    const prev = dLtf.closes.length - 3;
+    if (prev < 1) return null;
+    const price = dLtf.closes[idx];
+
+    const volSliceStart = Math.max(0, idx - 20);
+    const volSlice = dLtf.vols.slice(volSliceStart, idx);
+    const avgVol = volSlice.length ? volSlice.reduce((a, b) => a + b, 0) / volSlice.length : 0;
+    const volRatio = avgVol > 0 ? dLtf.vols[idx] / avgVol : 1;
+
+    if (adx < MIN_ADX || volRatio < MIN_VOL_RATIO) return null;
+
+    let signal = null, direction = null;
+    if (ema7[prev] <= ema25[prev] && ema7[idx] > ema25[idx] && price > ema99[idx] && ema25[idx] > ema99[idx] && rsi >= 50 && rsi <= 72) {
+      signal = `BUY EMA7×25 > EMA99 [${ltf.toUpperCase()}] (ADX ${adx.toFixed(0)} | Vol ${volRatio.toFixed(1)}x)`;
+      direction = "LONG";
+    } else if (ema7[prev] >= ema25[prev] && ema7[idx] < ema25[idx] && price < ema99[idx] && ema25[idx] < ema99[idx] && rsi >= 28 && rsi <= 50) {
+      signal = `SELL EMA7×25 < EMA99 [${ltf.toUpperCase()}] (ADX ${adx.toFixed(0)} | Vol ${volRatio.toFixed(1)}x)`;
+      direction = "SHORT";
+    }
+
+    if (!signal) return null;
+
+    const dHtf = await fetchKlines(symbol, htf, 130);
+    if (!dHtf || dHtf.closes.length < 35) return null;
+    const ema25_htf = calcEMA(dHtf.closes, 25);
+    const ema99_htf = calcEMA(dHtf.closes, 99);
+    const idxHtf = dHtf.closes.length - 2;
+    const pHtf = dHtf.closes[idxHtf];
+    const e25_htf = ema25_htf[idxHtf];
+    const e99_htf = ema99_htf[idxHtf];
+
+    if (direction === "LONG" && !(pHtf > e99_htf && e25_htf > e99_htf)) return null;
+    if (direction === "SHORT" && !(pHtf < e99_htf && e25_htf < e99_htf)) return null;
+
+    const riskCfg = getRiskConfig();
+    const levels = buildTradeLevels(direction, price, atr, riskCfg.slMult, riskCfg.tpMult);
+
+    return {
+      symbol,
+      direction,
+      signal,
+      entry: levels.entry,
+      tp: levels.tp,
+      sl: levels.sl,
+      tpPct: levels.tpPct,
+      slPct: levels.slPct,
+      rsi: rsi.toFixed(1),
+      adx: adx.toFixed(1),
+      volRatio: volRatio.toFixed(1),
+      score: adx * volRatio
+    };
+  }
+
+  async function askGeminiAI(signals, tfUsed, htfUsed, scanToken) {
+    const apiKey = localStorage.getItem("GEMINI_KEY");
+    const aiSection = document.getElementById("aiSection");
+    const aiOutput = document.getElementById("aiOutput");
+    if (scanToken !== activeScanToken) return;
+    aiSection.style.display = "block";
+
+    if (!apiKey) {
+      aiOutput.textContent = "Masukkan Gemini API Key pada tombol 'Atur Gemini API Key' untuk mengaktifkan ringkasan analisa AI.";
+      return;
+    }
+
+    const listText = signals.map(s =>
+      `- ${s.symbol} (${s.direction}): ${s.signal} | Entry $${formatPrice(s.entry)} | TP $${formatPrice(s.tp)} | SL $${formatPrice(s.sl)} | RSI ${s.rsi}`
+    ).join("\n");
+
+    const prompt = `Analisis teknikal kripto Multi-Timeframe (${tfUsed.toUpperCase()} + ${htfUsed.toUpperCase()}) memakai EMA 7, 25, 99 serta filter ADX >= 25 dan Volume >= 1.5x berdasarkan struktur dan momentum masing-masing aset. Sinyal valid:\n${listText}\n\nPilih maksimal 3 setup terkuat secara singkat dalam bahasa Indonesia beserta catatan manajemen risiko Entry, TP, dan SL.`;
+
+    try {
+      const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
+      const data = await res.json();
+      if (scanToken !== activeScanToken) return;
+      if (!res.ok) {
+        aiOutput.textContent = "AI Error: " + (data.error?.message || res.status);
+        return;
+      }
+      aiOutput.textContent = data.candidates[0].content.parts[0].text.trim();
+    } catch (e) {
+      if (scanToken === activeScanToken) aiOutput.textContent = "Gagal menghubungi Gemini API.";
+    }
+  }
+
+  async function runLiveScanner() {
+    const scanToken = ++activeScanToken;
+    const ltf = selectedTF;
+    const htf = HTF_MAP[ltf] || "1h";
+    const btn = document.getElementById("scanBtn");
+    const status = document.getElementById("statusBar");
+    btn.disabled = true;
+    status.textContent = `Memindai Top 50 koin pada TF ${ltf.toUpperCase()} (konfirmasi ${htf.toUpperCase()})...`;
+
+    try {
+      const tRes = await fetch("https://data-api.binance.vision/api/v3/ticker/24hr");
+      const tickers = await tRes.json();
+      if (scanToken !== activeScanToken) return;
+
+      const top50 = tickers
+        .filter(t => t.symbol.endsWith("USDT") && !EXCLUDE.has(t.symbol) && parseFloat(t.quoteVolume) > 5000000)
+        .sort((a, b) => parseFloat(b.quoteVolume) - parseFloat(a.quoteVolume))
+        .slice(0, 50)
+        .map(t => t.symbol);
+
+      const found = [];
+      for (let i = 0; i < top50.length; i += 10) {
+        if (scanToken !== activeScanToken) return;
+        const batch = top50.slice(i, i + 10);
+        status.textContent = `Memindai ${i + batch.length}/${top50.length} koin • TF ${ltf.toUpperCase()} + ${htf.toUpperCase()}...`;
+        const res = await Promise.all(batch.map(sym => analyzeSymbol(sym, ltf, htf)));
+        if (scanToken !== activeScanToken) return;
+        found.push(...res.filter(Boolean));
+      }
+
+      found.sort((a, b) => b.score - a.score);
+      document.getElementById("liveCount").textContent = String(found.length);
+      renderCards("liveResults", found, false, `${ltf.toUpperCase()} + ${htf.toUpperCase()}`);
+      status.textContent = `Selesai (${new Date().toLocaleTimeString("id-ID")}) • TF ${ltf.toUpperCase()} + ${htf.toUpperCase()} • ${found.length} sinyal valid.`;
+
+      if (found.length > 0) {
+        await askGeminiAI(found.slice(0, 6), ltf, htf, scanToken);
+      } else {
+        document.getElementById("aiSection").style.display = "none";
+      }
+    } catch (err) {
+      if (scanToken === activeScanToken) {
+        status.textContent = "Gagal mengambil data pasar dari Binance.";
+      }
+    } finally {
+      if (scanToken === activeScanToken) {
+        btn.disabled = false;
+      }
+    }
+  }
+
+  syncTimeframeUI();
+  renderManualList();
+  runLiveScanner();
+</script>
+</body>
+</html>
