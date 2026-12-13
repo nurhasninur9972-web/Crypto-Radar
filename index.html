@@ -3,333 +3,333 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Crypto Radar — Top 50 Scanner</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Trading Plus — MTF (15m + 1H) ADX & Volume Radar</title>
   <style>
-    body { background-color: #0b0f19; color: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; }
-    .card { background-color: #131a2a; border: 1px solid #1e293b; }
+    :root {
+      --bg: #0b0e14;
+      --card: #151a23;
+      --border: #252d3d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --green: #00d084;
+      --red: #ff4d4f;
+      --gold: #f5b041;
+      --blue: #3b82f6;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; max-width: 720px; margin-inline: auto; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 14px; }
+    h1 { font-size: 1.15rem; margin: 0; color: var(--gold); letter-spacing: 0.5px; }
+    .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; background: rgba(59, 130, 246, 0.15); color: var(--blue); border: 1px solid var(--blue); }
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    button { background: var(--blue); color: #fff; border: none; padding: 11px; border-radius: 10px; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+    button.secondary { background: var(--card); border: 1px solid var(--border); color: var(--text); }
+    button:disabled { opacity: 0.5; }
+    .api-box { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 14px; display: none; }
+    .api-box input { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); margin-top: 6px; }
+    .section-title { font-size: 0.85rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.8px; margin: 16px 0 8px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+    .row { display: flex; justify-content: space-between; align-items: center; }
+    .symbol { font-weight: 700; font-size: 1rem; }
+    .tag-long { color: var(--green); font-weight: 700; font-size: 0.8rem; }
+    .tag-short { color: var(--red); font-weight: 700; font-size: 0.8rem; }
+    .meta { font-size: 0.82rem; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+    .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; background: var(--bg); padding: 8px; border-radius: 8px; font-size: 0.8rem; text-align: center; }
+    .ai-output { background: #111827; border-left: 3px solid var(--gold); padding: 12px; border-radius: 8px; font-size: 0.86rem; line-height: 1.55; white-space: pre-wrap; margin-top: 10px; }
+    .status-bar { font-size: 0.78rem; color: var(--muted); text-align: center; margin-bottom: 10px; }
   </style>
 </head>
-<body class="min-h-screen p-4 md:p-6">
-  <div class="max-w-5xl mx-auto space-y-5">
-    
-    <!-- Header -->
-    <div class="card rounded-2xl p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-      <div>
-        <h1 class="text-xl md:text-2xl font-bold text-white flex items-center gap-2">
-          <span>📡 AI Crypto Radar</span>
-          <span class="text-xs bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">Top 50 Live</span>
-        </h1>
-        <p class="text-xs text-slate-400 mt-1">Deteksi Breakout/Breakdown EMA 200 + Konfirmasi Volume &amp; RSI(14) Real-Time</p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <select id="timeframe" class="bg-slate-800 border border-slate-700 text-sm rounded-xl px-3 py-2 text-white focus:outline-none">
-          <option value="15m" selected>Timeframe: 15m</option>
-          <option value="1h">Timeframe: 1h</option>
-          <option value="4h">Timeframe: 4h</option>
-          <option value="1d">Timeframe: 1D</option>
-        </select>
-        <button id="scanBtn" onclick="runScan()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-4 py-2 rounded-xl transition">
-          🔍 Pindai Sekarang
-        </button>
-      </div>
+<body>
+
+  <header>
+    <div>
+      <h1>TRADING PLUS AI</h1>
+      <div style="font-size:0.75rem;color:var(--muted)">MTF 15m + 1H • EMA 7/25/99 • Independen BTC</div>
     </div>
+    <div class="badge">ADX ≥ 25 • VOL ≥ 1.5x</div>
+  </header>
 
-    <!-- Pengaturan AI & Auto-Scan -->
-    <div class="card rounded-2xl p-4 grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
-      <div class="md:col-span-2 flex flex-col sm:flex-row gap-2">
-        <input id="apiKeyInput" type="password" placeholder="Tempel Gemini API Key (tersimpan lokal di browser Anda)"
-          class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500" />
-        <button onclick="saveApiKey()" class="bg-slate-700 hover:bg-slate-600 text-xs font-medium px-4 py-2 rounded-xl whitespace-nowrap">
-          Simpan Key
-        </button>
-      </div>
-      <div class="flex items-center justify-between md:justify-end gap-3 text-xs">
-        <label class="flex items-center gap-2 cursor-pointer text-slate-300">
-          <input id="autoScanToggle" type="checkbox" onchange="toggleAutoScan()" class="accent-indigo-500 w-4 h-4" />
-          <span>Auto-Scan tiap 5 menit</span>
-        </label>
-        <span id="statusText" class="text-slate-400">Siap</span>
-      </div>
-    </div>
-
-    <!-- Ringkasan Statistik -->
-    <div class="grid grid-cols-3 gap-3 text-center">
-      <div class="card rounded-xl p-3">
-        <div class="text-xs text-slate-400">Dipindai</div>
-        <div id="statTotal" class="text-lg font-bold text-white mt-0.5">0</div>
-      </div>
-      <div class="card rounded-xl p-3">
-        <div class="text-xs text-slate-400">Sinyal Aktif</div>
-        <div id="statSignals" class="text-lg font-bold text-emerald-400 mt-0.5">0</div>
-      </div>
-      <div class="card rounded-xl p-3">
-        <div class="text-xs text-slate-400">Update Terakhir</div>
-        <div id="statTime" class="text-sm font-semibold text-slate-200 mt-1">-</div>
-      </div>
-    </div>
-
-    <!-- Hasil Sinyal -->
-    <div class="space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-sm font-semibold text-slate-300 uppercase tracking-wider">Sinyal Terdeteksi</h2>
-        <button onclick="analyzeAllSignals()" id="aiAllBtn" class="hidden text-xs bg-amber-500/20 text-amber-300 border border-amber-500/30 hover:bg-amber-500/30 px-3 py-1.5 rounded-lg font-medium">
-          🤖 Minta AI Pilih Top 3 Setup Terbaik
-        </button>
-      </div>
-
-      <!-- Kotak Output Ringkasan AI -->
-      <div id="aiSummaryBox" class="hidden card border-amber-500/40 rounded-2xl p-4 text-sm text-slate-200 whitespace-pre-line leading-relaxed"></div>
-
-      <!-- Daftar Kartu Koin -->
-      <div id="resultsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <div class="card rounded-2xl p-6 text-center text-sm text-slate-400 md:col-span-2">
-          Tekan tombol <b>Pindai Sekarang</b> untuk memindai 50 koin volume tertinggi di Binance.
-        </div>
-      </div>
-    </div>
-
+  <div class="controls">
+    <button id="scanBtn" onclick="runLiveScanner()">Pindai Live 50 Koin</button>
+    <button class="secondary" onclick="toggleApiBox()">Atur Gemini API Key</button>
   </div>
 
-  <script>
-    const EXCLUDE = new Set(["USDCUSDT","FDUSDUSDT","TUSDUSDT","USDPUSDT","DAIUSDT","EURUSDT","BUSDUSDT","AEURUSDT","WBTCUSDT","USDEUSDT"]);
-    let currentSignals = [];
-    let autoScanTimer = null;
+  <div class="api-box" id="apiBox">
+    <div style="font-size:0.8rem;color:var(--muted)">Masukkan Gemini API Key (tersimpan aman hanya di HP Anda):</div>
+    <input type="password" id="geminiKeyInput" placeholder="AIzaSy..." onchange="saveApiKey()" />
+  </div>
 
-    // Muat API Key tersimpan
-    window.onload = () => {
-      const saved = localStorage.getItem("gemini_api_key");
-      if (saved) document.getElementById("apiKeyInput").value = saved;
-      if ("Notification" in window && Notification.permission === "default") {
-        Notification.requestPermission();
-      }
+  <div class="status-bar" id="statusBar">Siap memindai pasar Binance (15m + 1H)...</div>
+
+  <div id="aiSection" style="display:none;">
+    <div class="section-title">Analisa & Rekomendasi AI (Gemini 3.5 Flash-Lite)</div>
+    <div class="ai-output" id="aiOutput">Menganalisa sinyal...</div>
+  </div>
+
+  <div class="section-title">Sinyal Valid ADX ≥ 25 & Vol ≥ 1.5x (<span id="liveCount">0</span>)</div>
+  <div id="liveResults"></div>
+
+  <div class="section-title">Posisi Aktif Bot Telegram (<span id="dbCount">0</span>)</div>
+  <div id="dbResults"></div>
+
+<script>
+  const MIN_ADX = 25.0;
+  const MIN_VOL_RATIO = 1.5;
+  const EXCLUDE = new Set(["USDCUSDT","FDUSDUSDT","TUSDUSDT","USDPUSDT","DAIUSDT","EURUSDT","BUSDUSDT","AEURUSDT","WBTCUSDT","USDEUSDT"]);
+
+  function toggleApiBox() {
+    const box = document.getElementById("apiBox");
+    box.style.display = box.style.display === "none" || !box.style.display ? "block" : "none";
+    document.getElementById("geminiKeyInput").value = localStorage.getItem("GEMINI_KEY") || "";
+  }
+
+  function saveApiKey() {
+    const val = document.getElementById("geminiKeyInput").value.trim();
+    localStorage.setItem("GEMINI_KEY", val);
+    alert("Gemini API Key tersimpan di browser perangkat ini!");
+  }
+
+  function calcEMA(closes, period) {
+    const k = 2 / (period + 1);
+    let ema = closes[0];
+    const res = [ema];
+    for (let i = 1; i < closes.length; i++) {
+      ema = closes[i] * k + ema * (1 - k);
+      res.push(ema);
+    }
+    return res;
+  }
+
+  function calcRSI(closes, period = 14) {
+    let gains = 0, losses = 0;
+    for (let i = 1; i <= period; i++) {
+      const diff = closes[i] - closes[i - 1];
+      if (diff >= 0) gains += diff; else losses -= diff;
+    }
+    let avgGain = gains / period;
+    let avgLoss = losses / period;
+    for (let i = period + 1; i < closes.length; i++) {
+      const diff = closes[i] - closes[i - 1];
+      avgGain = (avgGain * (period - 1) + (diff > 0 ? diff : 0)) / period;
+      avgLoss = (avgLoss * (period - 1) + (diff < 0 ? -diff : 0)) / period;
+    }
+    if (avgLoss === 0) return 100;
+    const rs = avgGain / avgLoss;
+    return 100 - (100 / (1 + rs));
+  }
+
+  function calcADXAndATR(highs, lows, closes, period = 14) {
+    const trs = [], plusDMs = [], minusDMs = [];
+    for (let i = 1; i < closes.length; i++) {
+      const upMove = highs[i] - highs[i - 1];
+      const downMove = lows[i - 1] - lows[i];
+      plusDMs.push(upMove > downMove && upMove > 0 ? upMove : 0);
+      minusDMs.push(downMove > upMove && downMove > 0 ? downMove : 0);
+      trs.push(Math.max(
+        highs[i] - lows[i],
+        Math.abs(highs[i] - closes[i - 1]),
+        Math.abs(lows[i] - closes[i - 1])
+      ));
+    }
+
+    let atr = trs.slice(0, period).reduce((a, b) => a + b, 0) / period;
+    let smPlus = plusDMs.slice(0, period).reduce((a, b) => a + b, 0) / period;
+    let smMinus = minusDMs.slice(0, period).reduce((a, b) => a + b, 0) / period;
+
+    const dxs = [];
+    for (let i = period; i < trs.length; i++) {
+      atr = (atr * (period - 1) + trs[i]) / period;
+      smPlus = (smPlus * (period - 1) + plusDMs[i]) / period;
+      smMinus = (smMinus * (period - 1) + minusDMs[i]) / period;
+      const plusDI = atr > 0 ? (100 * smPlus) / atr : 0;
+      const minusDI = atr > 0 ? (100 * smMinus) / atr : 0;
+      const sumDI = plusDI + minusDI;
+      dxs.push(sumDI > 0 ? (100 * Math.abs(plusDI - minusDI)) / sumDI : 0);
+    }
+
+    let adx = dxs.slice(0, period).reduce((a, b) => a + b, 0) / period;
+    for (let i = period; i < dxs.length; i++) {
+      adx = (adx * (period - 1) + dxs[i]) / period;
+    }
+    return { adx, atr };
+  }
+
+  async function fetchKlines(symbol, interval, limit = 150) {
+    const res = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return {
+      highs: data.map(d => parseFloat(d[2])),
+      lows: data.map(d => parseFloat(d[3])),
+      closes: data.map(d => parseFloat(d[4])),
+      vols: data.map(d => parseFloat(d[5]))
     };
+  }
 
-    function saveApiKey() {
-      const val = document.getElementById("apiKeyInput").value.trim();
-      localStorage.setItem("gemini_api_key", val);
-      alert("Gemini API Key berhasil disimpan di browser Anda!");
+  async function analyzeSymbol(symbol) {
+    // 1. Pemicu di Timeframe 15m
+    const d15 = await fetchKlines(symbol, "15m", 150);
+    if (!d15 || d15.closes.length < 110) return null;
+
+    const ema7 = calcEMA(d15.closes, 7);
+    const ema25 = calcEMA(d15.closes, 25);
+    const ema99 = calcEMA(d15.closes, 99);
+    const rsi = calcRSI(d15.closes.slice(0, -1), 14);
+    const { adx, atr } = calcADXAndATR(d15.highs.slice(0, -1), d15.lows.slice(0, -1), d15.closes.slice(0, -1), 14);
+
+    const idx = d15.closes.length - 2;
+    const prev = d15.closes.length - 3;
+    const price = d15.closes[idx];
+
+    const avgVol = d15.vols.slice(idx - 20, idx).reduce((a, b) => a + b, 0) / 20;
+    const volRatio = avgVol > 0 ? d15.vols[idx] / avgVol : 1;
+
+    // Wajib ADX >= 25 dan Volume >= 1.5x
+    if (adx < MIN_ADX || volRatio < MIN_VOL_RATIO) return null;
+
+    let signal = null, direction = null;
+
+    if (ema7[prev] <= ema25[prev] && ema7[idx] > ema25[idx] && price > ema99[idx] && ema25[idx] > ema99[idx] && rsi >= 50 && rsi <= 72) {
+      signal = `BUY EMA7×25 > EMA99 (ADX ${adx.toFixed(0)} | Vol ${volRatio.toFixed(1)}x)`;
+      direction = "LONG";
+    } else if (ema7[prev] >= ema25[prev] && ema7[idx] < ema25[idx] && price < ema99[idx] && ema25[idx] < ema99[idx] && rsi >= 28 && rsi <= 50) {
+      signal = `SELL EMA7×25 < EMA99 (ADX ${adx.toFixed(0)} | Vol ${volRatio.toFixed(1)}x)`;
+      direction = "SHORT";
     }
 
-    function playAlertSound() {
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(880, ctx.currentTime);
-        gain.gain.setValueAtTime(0.1, ctx.currentTime);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.25);
-      } catch (e) {}
+    if (!signal) return null;
+
+    // 2. Konfirmasi Tren Utama di Timeframe 1H (Independen dari BTC)
+    const d1h = await fetchKlines(symbol, "1h", 130);
+    if (!d1h || d1h.closes.length < 105) return null;
+    const ema25_1h = calcEMA(d1h.closes, 25);
+    const ema99_1h = calcEMA(d1h.closes, 99);
+    const idx1h = d1h.closes.length - 2;
+    const p1h = d1h.closes[idx1h];
+    const e25_1h = ema25_1h[idx1h];
+    const e99_1h = ema99_1h[idx1h];
+
+    if (direction === "LONG" && !(p1h > e99_1h && e25_1h > e99_1h)) return null;
+    if (direction === "SHORT" && !(p1h < e99_1h && e25_1h < e99_1h)) return null;
+
+    const sl = direction === "LONG" ? price - atr * 1.5 : price + atr * 1.5;
+    const tp = direction === "LONG" ? price + atr * 3.0 : price - atr * 3.0;
+
+    return {
+      symbol, direction, signal, entry: price, tp, sl,
+      rsi: rsi.toFixed(1),
+      adx: adx.toFixed(1),
+      volRatio: volRatio.toFixed(1),
+      score: adx * volRatio
+    };
+  }
+
+  async function askGeminiAI(signals) {
+    const apiKey = localStorage.getItem("GEMINI_KEY");
+    const aiSection = document.getElementById("aiSection");
+    const aiOutput = document.getElementById("aiOutput");
+    aiSection.style.display = "block";
+
+    if (!apiKey) {
+      aiOutput.textContent = "Masukkan Gemini API Key di tombol 'Atur Gemini API Key' di atas untuk mengaktifkan analisa AI otomatis di web.";
+      return;
     }
 
-    function calculateEMA(closes, period) {
-      const k = 2 / (period + 1);
-      let ema = [closes[0]];
-      for (let i = 1; i < closes.length; i++) {
-        ema.push(closes[i] * k + ema[i - 1] * (1 - k));
-      }
-      return ema;
-    }
+    const listText = signals.map(s =>
+      `- ${s.symbol} (${s.direction}): ${s.signal} | Entry $${s.entry.toFixed(4)} | TP $${s.tp.toFixed(4)} | SL $${s.sl.toFixed(4)} | RSI ${s.rsi} | ADX ${s.adx} | Vol ${s.volRatio}x`
+    ).join("\n");
 
-    function calculateRSI(closes, period = 14) {
-      let gains = 0, losses = 0;
-      for (let i = 1; i <= period; i++) {
-        const diff = closes[i] - closes[i - 1];
-        if (diff >= 0) gains += diff; else losses -= diff;
-      }
-      let avgGain = gains / period;
-      let avgLoss = losses / period;
-      for (let i = period + 1; i < closes.length; i++) {
-        const diff = closes[i] - closes[i - 1];
-        const g = diff > 0 ? diff : 0;
-        const l = diff < 0 ? -diff : 0;
-        avgGain = (avgGain * (period - 1) + g) / period;
-        avgLoss = (avgLoss * (period - 1) + l) / period;
-      }
-      if (avgLoss === 0) return 100;
-      const rs = avgGain / avgLoss;
-      return 100 - (100 / (1 + rs));
-    }
+    const prompt = `Kamu analis teknikal kripto Multi-Timeframe (15m + 1H). Strategi: Persilangan EMA 7 x EMA 25 searah EMA 99 (15m & 1H) dengan filter ketat ADX >= 25 dan Volume >= 1.5x (independen dari BTC). Sinyal valid:\n${listText}\n\nPilih maksimal 3 setup terbaik secara singkat dalam bahasa Indonesia (kekuatan tren ADX/Volume & manajemen risiko).`;
 
-    async function analyzeSymbol(symbol, interval) {
-      try {
-        const res = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=220`);
-        if (!res.ok) return null;
-        const data = await res.json();
-        if (data.length < 205) return null;
-
-        const closes = data.map(c => parseFloat(c[4]));
-        const volumes = data.map(c => parseFloat(c[5]));
-
-        const ema200Arr = calculateEMA(closes, 200);
-        // Gunakan candle terakhir yang sudah tutup (index length - 2)
-        const idx = closes.length - 2;
-        const prevIdx = closes.length - 3;
-
-        const price = closes[idx];
-        const prevPrice = closes[prevIdx];
-        const ema200 = ema200Arr[idx];
-        const prevEma200 = ema200Arr[prevIdx];
-
-        const rsi = calculateRSI(closes.slice(0, idx + 1), 14);
-        const volSlice = volumes.slice(idx - 20, idx);
-        const avgVol = volSlice.reduce((a, b) => a + b, 0) / volSlice.length;
-        const volRatio = avgVol > 0 ? volumes[idx] / avgVol : 1;
-
-        let signal = null;
-        let badgeColor = "";
-
-        if (prevPrice <= prevEma200 && price > ema200 && volRatio >= 1.3) {
-          signal = `BREAKOUT ATAS EMA200 (Vol ${volRatio.toFixed(1)}x)`;
-          badgeColor = "bg-emerald-500/20 text-emerald-400 border-emerald-500/30";
-        } else if (prevPrice >= prevEma200 && price < ema200 && volRatio >= 1.3) {
-          signal = `BREAKDOWN BAWAH EMA200 (Vol ${volRatio.toFixed(1)}x)`;
-          badgeColor = "bg-rose-500/20 text-rose-400 border-rose-500/30";
-        } else if (rsi <= 25) {
-          signal = `EXTREME OVERSOLD (RSI ${rsi.toFixed(1)})`;
-          badgeColor = "bg-sky-500/20 text-sky-400 border-sky-500/30";
-        } else if (rsi >= 75) {
-          signal = `EXTREME OVERBOUGHT (RSI ${rsi.toFixed(1)})`;
-          badgeColor = "bg-amber-500/20 text-amber-400 border-amber-500/30";
-        }
-
-        if (!signal) return null;
-        return { symbol, price, ema200, rsi, volRatio, signal, badgeColor, interval };
-      } catch (e) {
-        return null;
-      }
-    }
-
-    async function runScan() {
-      const btn = document.getElementById("scanBtn");
-      const status = document.getElementById("statusText");
-      const interval = document.getElementById("timeframe").value;
-      btn.disabled = true;
-      btn.innerText = "⏳ Memindai...";
-      status.innerText = "Mengambil Top 50...";
-
-      try {
-        const tickerRes = await fetch("https://data-api.binance.vision/api/v3/ticker/24hr");
-        const tickers = await tickerRes.json();
-        const top50 = tickers
-          .filter(t => t.symbol.endsWith("USDT") && !EXCLUDE.has(t.symbol) && parseFloat(t.quoteVolume) > 5000000)
-          .sort((a, b) => parseFloat(b.quoteVolume) - parseFloat(a.quoteVolume))
-          .slice(0, 50)
-          .map(t => t.symbol);
-
-        document.getElementById("statTotal").innerText = top50.length;
-        status.innerText = `Menganalisis ${top50.length} koin...`;
-
-        const results = await Promise.all(top50.map(sym => analyzeSymbol(sym, interval)));
-        currentSignals = results.filter(Boolean);
-
-        document.getElementById("statSignals").innerText = currentSignals.length;
-        document.getElementById("statTime").innerText = new Date().toLocaleTimeString("id-ID");
-        renderSignals();
-
-        if (currentSignals.length > 0) {
-          playAlertSound();
-          if ("Notification" in window && Notification.permission === "granted") {
-            new Notification(`AI Crypto Radar (${interval})`, {
-              body: `Ditemukan ${currentSignals.length} sinyal baru: ${currentSignals.map(s => s.symbol).join(", ")}`
-            });
-          }
-        }
-      } catch (err) {
-        status.innerText = "Gagal terhubung ke Binance";
-      } finally {
-        btn.disabled = false;
-        btn.innerText = "🔍 Pindai Sekarang";
-        status.innerText = "Selesai";
-      }
-    }
-
-    function renderSignals() {
-      const container = document.getElementById("resultsContainer");
-      const aiAllBtn = document.getElementById("aiAllBtn");
-      document.getElementById("aiSummaryBox").classList.add("hidden");
-
-      if (currentSignals.length === 0) {
-        aiAllBtn.classList.add("hidden");
-        container.innerHTML = `<div class="card rounded-2xl p-6 text-center text-sm text-slate-400 md:col-span-2">Tidak ada koin di Top 50 yang menembus EMA 200 (dengan volume tinggi) atau RSI ekstrem pada candle terakhir.</div>`;
-        return;
-      }
-
-      aiAllBtn.classList.remove("hidden");
-      container.innerHTML = currentSignals.map((item, i) => `
-        <div class="card rounded-2xl p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-base text-white">${item.symbol}</span>
-            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${item.badgeColor}">${item.signal}</span>
-          </div>
-          <div class="grid grid-cols-3 gap-2 text-xs bg-slate-900/70 p-2.5 rounded-xl">
-            <div><span class="text-slate-400 block">Harga Close</span><span class="font-semibold text-white">$${item.price < 1 ? item.price.toFixed(4) : item.price.toLocaleString("en-US", {maximumFractionDigits: 2})}</span></div>
-            <div><span class="text-slate-400 block">EMA 200</span><span class="font-semibold text-slate-200">$${item.ema200 < 1 ? item.ema200.toFixed(4) : item.ema200.toLocaleString("en-US", {maximumFractionDigits: 2})}</span></div>
-            <div><span class="text-slate-400 block">RSI (14)</span><span class="font-semibold text-amber-300">${item.rsi.toFixed(1)}</span></div>
-          </div>
-          <button onclick="analyzeSingleAI(${i})" class="w-full bg-slate-800 hover:bg-indigo-600 text-xs font-medium py-2 rounded-xl transition">
-            🤖 Analisis AI untuk ${item.symbol}
-          </button>
-          <div id="ai-card-${i}" class="hidden text-xs text-slate-300 bg-slate-900 p-3 rounded-xl whitespace-pre-line border border-slate-700"></div>
-        </div>
-      `).join("");
-    }
-
-    async function callGemini(prompt) {
-      const apiKey = (document.getElementById("apiKeyInput").value || localStorage.getItem("gemini_api_key") || "").trim();
-      if (!apiKey) {
-        alert("Masukkan dan simpan Gemini API Key Anda terlebih dahulu di kotak bagian atas.");
-        return null;
-      }
-      const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+    try {
+      const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error?.message || "Gagal memanggil Gemini API");
-      return data.candidates[0].content.parts[0].text.trim();
-    }
-
-    async function analyzeSingleAI(index) {
-      const item = currentSignals[index];
-      const box = document.getElementById(`ai-card-${index}`);
-      box.classList.remove("hidden");
-      box.innerText = "⏳ Sedang menganalisis dengan Gemini AI...";
-      try {
-        const prompt = `Kamu analis teknikal kripto intraday (${item.interval}). Berikan rencana trading singkat maksimal 4 baris dalam bahasa Indonesia untuk ${item.symbol} (${item.signal}): Harga $${item.price}, EMA200 $${item.ema200}, RSI ${item.rsi.toFixed(1)}. Sebutkan: Bias tren, Zona Entry/DCA, Target TP, dan Stop Loss ketat.`;
-        box.innerText = await callGemini(prompt);
-      } catch (e) {
-        box.innerText = "Error AI: " + e.message;
+      if (!res.ok) {
+        aiOutput.textContent = "AI Error: " + (data.error?.message || res.status);
+        return;
       }
+      aiOutput.textContent = data.candidates[0].content.parts[0].text.trim();
+    } catch (e) {
+      aiOutput.textContent = "Gagal menghubungi Gemini API.";
     }
+  }
 
-    async function analyzeAllSignals() {
-      const box = document.getElementById("aiSummaryBox");
-      box.classList.remove("hidden");
-      box.innerText = "⏳ Gemini AI sedang menyaring 3 peluang terbaik dari seluruh sinyal...";
-      try {
-        const list = currentSignals.slice(0, 12).map(x => `- ${x.symbol}: ${x.signal} | Harga $${x.price} | EMA200 $${x.ema200} | RSI ${x.rsi.toFixed(1)}`).join("\n");
-        const prompt = `Kamu analis teknikal kripto intraday. Dari daftar sinyal Top 50 koin berikut:\n${list}\n\nPilih maksimal 3 peluang terbaik (atau evaluasi jika kurang dari 3), lalu tulis singkat dalam bahasa Indonesia: 1) Koin & arah (Long/Short/DCA), 2) Zona entry, TP, dan SL ketat.`;
-        box.innerText = await callGemini(prompt);
-      } catch (e) {
-        box.innerText = "Error AI: " + e.message;
-      }
+  function renderCards(containerId, list) {
+    const el = document.getElementById(containerId);
+    if (!list.length) {
+      el.innerHTML = `<div class="card" style="color:var(--muted);text-align:center;font-size:0.85rem;">Belum ada sinyal aktif saat ini.</div>`;
+      return;
     }
+    el.innerHTML = list.map(item => `
+      <div class="card">
+        <div class="row">
+          <span class="symbol">${item.symbol}</span>
+          <span class="${item.direction === 'LONG' ? 'tag-long' : 'tag-short'}">${item.direction}</span>
+        </div>
+        <div class="meta">${item.signal} • RSI: <b>${item.rsi}</b></div>
+        <div class="levels">
+          <div><div style="color:var(--muted)">ENTRY</div><b>$${Number(item.entry).toFixed(4)}</b></div>
+          <div><div style="color:var(--green)">TARGET TP</div><b>$${Number(item.tp).toFixed(4)}</b></div>
+          <div><div style="color:var(--red)">STOP LOSS</div><b>$${Number(item.sl).toFixed(4)}</b></div>
+        </div>
+      </div>
+    `).join("");
+  }
 
-    function toggleAutoScan() {
-      const active = document.getElementById("autoScanToggle").checked;
-      if (active) {
-        runScan();
-        autoScanTimer = setInterval(runScan, 5 * 60 * 1000);
-      } else {
-        clearInterval(autoScanTimer);
+  async function loadBotDatabase() {
+    try {
+      const res = await fetch(`./signals_db.json?t=${Date.now()}`);
+      if (!res.ok) return;
+      const db = await res.json();
+      document.getElementById("dbCount").textContent = db.length;
+      renderCards("dbResults", db);
+    } catch (e) {}
+  }
+
+  async function runLiveScanner() {
+    const btn = document.getElementById("scanBtn");
+    const status = document.getElementById("statusBar");
+    btn.disabled = true;
+    status.textContent = "Mengambil 50 token volume terbesar di Binance...";
+
+    try {
+      const tRes = await fetch("https://data-api.binance.vision/api/v3/ticker/24hr");
+      const tickers = await tRes.json();
+      const top50 = tickers
+        .filter(t => t.symbol.endsWith("USDT") && !EXCLUDE.has(t.symbol) && parseFloat(t.quoteVolume) > 5000000)
+        .sort((a, b) => parseFloat(b.quoteVolume) - parseFloat(a.quoteVolume))
+        .slice(0, 50)
+        .map(t => t.symbol);
+
+      status.textContent = `Memindai ${top50.length} token (15m + 1H • ADX ≥ 25 & Vol ≥ 1.5x)...`;
+      const found = [];
+      for (let i = 0; i < top50.length; i += 10) {
+        const batch = top50.slice(i, i + 10);
+        const res = await Promise.all(batch.map(sym => analyzeSymbol(sym)));
+        found.push(...res.filter(Boolean));
       }
+
+      found.sort((a, b) => b.score - a.score);
+      document.getElementById("liveCount").textContent = found.length;
+      renderCards("liveResults", found);
+      status.textContent = `Selesai (${new Date().toLocaleTimeString("id-ID")}) • ${found.length} sinyal kuat ditemukan.`;
+
+      if (found.length > 0) {
+        await askGeminiAI(found.slice(0, 6));
+      }
+    } catch (err) {
+      status.textContent = "Terjadi gangguan koneksi ke Binance API.";
+    } finally {
+      btn.disabled = false;
     }
-  </script>
+  }
+
+  loadBotDatabase();
+  runLiveScanner();
+</script>
 </body>
-  </html>
+</html>
