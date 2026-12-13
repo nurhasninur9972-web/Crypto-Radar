@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Crypto Radar — EMA 50/200 Top 100</title>
+  <title>AI Crypto Radar — Candle × EMA 200 Top 100</title>
   <style>
     :root {
       --bg: #0b0e14;
@@ -66,10 +66,10 @@
 
   <header>
     <div>
-      <h1>AI CRYPTO RADAR • EMA 200</h1>
-      <div class="sub" id="tfSubLabel">Pemotongan EMA 50 × EMA 200 • Candle Tutup 15M</div>
+      <h1>AI CRYPTO RADAR • CANDLE × EMA 200</h1>
+      <div class="sub" id="tfSubLabel">Candlestick Memotong EMA 200 • Candle Tutup 15M</div>
     </div>
-    <div class="badge">EMA 50 × 200 • TOP 100</div>
+    <div class="badge">CANDLE × EMA 200 • TOP 100</div>
   </header>
 
   <div class="tf-bar">
@@ -108,7 +108,7 @@
     </div>
   </div>
 
-  <div class="status-bar" id="statusBar">Siap memindai pemotongan EMA 50 × EMA 200 (Top 100)...</div>
+  <div class="status-bar" id="statusBar">Siap memindai candlestick memotong EMA 200 (Top 100)...</div>
 
   <div id="aiSection" style="display:none;">
     <div class="section-title">Analisa AI</div>
@@ -116,7 +116,7 @@
   </div>
 
   <div class="section-title">
-    <span id="signalSectionTitle">Sinyal EMA 50 × 200 (15M)</span>
+    <span id="signalSectionTitle">Sinyal Candle × EMA 200 (15M)</span>
     <span id="liveCount">0</span>
   </div>
   <div id="liveResults"></div>
@@ -229,9 +229,9 @@
       btn.classList.toggle("active", btn.dataset.tf === selectedTF);
     });
     document.getElementById("tfSubLabel").textContent =
-      `Pemotongan EMA 50 × EMA 200 • Candle Tutup ${selectedTF.toUpperCase()}`;
+      `Candlestick Memotong EMA 200 • Candle Tutup ${selectedTF.toUpperCase()}`;
     document.getElementById("signalSectionTitle").textContent =
-      `Sinyal EMA 50 × 200 (${selectedTF.toUpperCase()})`;
+      `Sinyal Candle × EMA 200 (${selectedTF.toUpperCase()})`;
   }
 
   function selectTimeframe(tf) {
@@ -350,7 +350,7 @@
     if (!list.length) {
       const msg = isManual
         ? "Belum ada catatan posisi entry/TP/SL."
-        : `Belum ada pemotongan EMA 50 × EMA 200 valid pada ${tfLabel} saat ini.`;
+        : `Belum ada candlestick yang memotong EMA 200 secara valid pada ${tfLabel} saat ini.`;
       el.innerHTML = `<div class="card empty-card">${msg}</div>`;
       return;
     }
@@ -482,7 +482,6 @@
     const klines = await fetchKlines(symbol, tf, 300);
     if (!klines || klines.closes.length < 210) return null;
 
-    const ema50 = calcEMA(klines.closes, 50);
     const ema200 = calcEMA(klines.closes, 200);
     const rsi = calcRSI(klines.closes.slice(0, -1), 14);
     const { adx, atr } = calcADXAndATR(klines.highs.slice(0, -1), klines.lows.slice(0, -1), klines.closes.slice(0, -1), 14);
@@ -490,7 +489,11 @@
     const idx = klines.closes.length - 2;
     const prev = klines.closes.length - 3;
     if (prev < 1) return null;
-    const price = klines.closes[idx];
+
+    const prevClose = klines.closes[prev];
+    const currClose = klines.closes[idx];
+    const prevEma = ema200[prev];
+    const currEma = ema200[idx];
 
     const volSlice = klines.vols.slice(Math.max(0, idx - 20), idx);
     const avgVol = volSlice.length ? volSlice.reduce((a, b) => a + b, 0) / volSlice.length : 0;
@@ -499,18 +502,18 @@
     if (adx < MIN_ADX || volRatio < MIN_VOL_RATIO) return null;
 
     let signal = null, direction = null;
-    if (ema50[prev] <= ema200[prev] && ema50[idx] > ema200[idx] && price > ema200[idx]) {
-      signal = `BUY EMA50×200 [${tf.toUpperCase()}] (ADX ${adx.toFixed(0)} | Vol ${volRatio.toFixed(1)}x)`;
+    if (prevClose <= prevEma && currClose > currEma) {
+      signal = `BUY Candle × EMA200 [${tf.toUpperCase()}] (ADX ${adx.toFixed(0)} | Vol ${volRatio.toFixed(1)}x)`;
       direction = "LONG";
-    } else if (ema50[prev] >= ema200[prev] && ema50[idx] < ema200[idx] && price < ema200[idx]) {
-      signal = `SELL EMA50×200 [${tf.toUpperCase()}] (ADX ${adx.toFixed(0)} | Vol ${volRatio.toFixed(1)}x)`;
+    } else if (prevClose >= prevEma && currClose < currEma) {
+      signal = `SELL Candle × EMA200 [${tf.toUpperCase()}] (ADX ${adx.toFixed(0)} | Vol ${volRatio.toFixed(1)}x)`;
       direction = "SHORT";
     }
 
     if (!signal) return null;
 
     const riskCfg = getRiskConfig();
-    const levels = buildTradeLevels(direction, price, atr, riskCfg.slMult, riskCfg.tpMult);
+    const levels = buildTradeLevels(direction, currClose, atr, riskCfg.slMult, riskCfg.tpMult);
 
     return {
       symbol,
@@ -542,7 +545,7 @@
       `- ${s.symbol} (${s.direction}): ${s.signal} | Entry $${formatPrice(s.entry)} | TP $${formatPrice(s.tp)} | SL $${formatPrice(s.sl)} | RSI ${s.rsi}`
     ).join("\n");
 
-    const prompt = `Analisis sinyal pemotongan EMA 50 dan EMA 200 pada timeframe ${tfUsed.toUpperCase()} berdasarkan pergerakan masing-masing koin. Sinyal valid:\n${listText}\n\nPilih maksimal 3 setup terkuat secara singkat dalam bahasa Indonesia beserta catatan manajemen risiko Entry, TP, dan SL.`;
+    const prompt = `Analisis sinyal candlestick yang memotong EMA 200 pada timeframe ${tfUsed.toUpperCase()} berdasarkan struktur masing-masing koin. Sinyal valid:\n${listText}\n\nPilih maksimal 3 setup terkuat secara singkat dalam bahasa Indonesia beserta catatan manajemen risiko Entry, TP, dan SL.`;
 
     try {
       const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
@@ -569,7 +572,7 @@
     const btn = document.getElementById("scanBtn");
     const status = document.getElementById("statusBar");
     btn.disabled = true;
-    status.textContent = `Mengambil Top ${TOP_LIMIT} koin Binance • EMA 50 × 200 (${tf.toUpperCase()})...`;
+    status.textContent = `Mengambil Top ${TOP_LIMIT} koin Binance • Candle × EMA 200 (${tf.toUpperCase()})...`;
 
     try {
       const tRes = await fetch("https://data-api.binance.vision/api/v3/ticker/24hr");
@@ -586,7 +589,7 @@
       for (let i = 0; i < topCoins.length; i += BATCH_SIZE) {
         if (scanToken !== activeScanToken) return;
         const batch = topCoins.slice(i, i + BATCH_SIZE);
-        status.textContent = `Memindai ${i + batch.length}/${topCoins.length} koin • EMA 50 × 200 (${tf.toUpperCase()})...`;
+        status.textContent = `Memindai ${i + batch.length}/${topCoins.length} koin • Candle × EMA 200 (${tf.toUpperCase()})...`;
         const res = await Promise.all(batch.map(sym => analyzeSymbol(sym, tf)));
         if (scanToken !== activeScanToken) return;
         found.push(...res.filter(Boolean));
@@ -597,7 +600,7 @@
       document.getElementById("liveCount").textContent = String(found.length);
       renderCards("liveResults", found, false, tf.toUpperCase());
       const autoNote = autoScanEnabled ? ` • Auto ${getAutoIntervalMinutes()}m ON` : "";
-      status.textContent = `Selesai (${new Date().toLocaleTimeString("id-ID")}) • Top ${topCoins.length} • EMA 50×200 ${tf.toUpperCase()} • ${found.length} sinyal${autoNote}.`;
+      status.textContent = `Selesai (${new Date().toLocaleTimeString("id-ID")}) • Top ${topCoins.length} • Candle×EMA200 ${tf.toUpperCase()} • ${found.length} sinyal${autoNote}.`;
 
       if (found.length > 0) {
         await askGeminiAI(found.slice(0, 6), tf, scanToken);
